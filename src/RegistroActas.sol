@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.39;
 
 contract RegistroActas {
@@ -8,7 +8,7 @@ contract RegistroActas {
     struct Acta {
         uint256 idActa; //id del acta
         bytes32 hashVigente; //hash vigente del acta
-        uint256 timestampCierre; //timestamp de cierre original del acta
+        uint256 tsCierre; //momento de cierre original del acta
         uint256 timestampUltimaRectificacion; //timestamp de la última rectificación del acta
         uint256 version; //1 original, >2 rectificada
         address registradoPor; //dirección del registrador del acta
@@ -98,7 +98,7 @@ contract RegistroActas {
         actas[idActa] = Acta({
             idActa: idActa,
             hashVigente: hashVigente,
-            timestampCierre: ahora,
+            tsCierre: ahora,
             timestampUltimaRectificacion: 0,
             version: 1,
             registradoPor: msg.sender
@@ -111,6 +111,13 @@ contract RegistroActas {
      * funciones de solo lectura
      * -----------------
      */
+
+     /**
+     @notice Verifica si un acta existe y si el hash coincide con el vigente.
+     @param idActa Identificador único del acta
+     @param hashCalculado Hash calculado del acta a verificar
+     @return resultado Resultado de la verificación: NoEncontrada, HashNoCoincide o Valida
+    */
     function verificarActa(uint256 idActa, bytes32 hashCalculado)
         external
         view
@@ -125,5 +132,15 @@ contract RegistroActas {
             return ResultadoVerificacion.HashNoCoincide;
         }
         return ResultadoVerificacion.Valida;
+    }
+
+    /**
+     * @notice Obtiene los datos de una acta existente.
+     * @param idActa Identificador único del acta
+     * @return acta Estructura con los datos de la acta
+     */
+    function obtenerActa(uint256 idActa) external view returns (Acta memory) {
+        require(actas[idActa].version != 0, "Acta no encontrada");
+        return actas[idActa];
     }
 }
