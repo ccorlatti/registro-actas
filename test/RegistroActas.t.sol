@@ -75,10 +75,7 @@ contract RegistroActasTest is Test {
         vm.stopPrank();
 
         // me fijo el hash como quedo
-        assertEq(
-            uint8(registro.verificarActa(ID_ACTA, HASH_A)),
-            uint8(RegistroActas.ResultadoVerificacion.Valida)
-        );
+        assertEq(uint8(registro.verificarActa(ID_ACTA, HASH_A)), uint8(RegistroActas.ResultadoVerificacion.Valida));
     }
 
     function test_RegistrarActaConHashVacio() public {
@@ -95,10 +92,7 @@ contract RegistroActasTest is Test {
         vm.prank(registrador);
         registro.registrarActa(ID_ACTA, HASH_A);
 
-        assertEq(
-            uint8(registro.verificarActa(ID_ACTA, HASH_A)),
-            uint8(RegistroActas.ResultadoVerificacion.Valida)
-        );
+        assertEq(uint8(registro.verificarActa(ID_ACTA, HASH_A)), uint8(RegistroActas.ResultadoVerificacion.Valida));
     }
 
     function test_VerificarActaHashNoCoincide() public {
@@ -106,8 +100,7 @@ contract RegistroActasTest is Test {
         registro.registrarActa(ID_ACTA, HASH_A);
 
         assertEq(
-            uint8(registro.verificarActa(ID_ACTA, HASH_B)),
-            uint8(RegistroActas.ResultadoVerificacion.HashNoCoincide)
+            uint8(registro.verificarActa(ID_ACTA, HASH_B)), uint8(RegistroActas.ResultadoVerificacion.HashNoCoincide)
         );
     }
 
@@ -120,4 +113,39 @@ contract RegistroActasTest is Test {
         registro.obtenerActa(999);
     }
 
+    // ---------------------------------------------------------------
+    // rectificarActa
+    // ---------------------------------------------------------------
+
+    function test_RectificarActaCaminoFeliz() public {
+        vm.prank(registrador);
+        registro.registrarActa(ID_ACTA, HASH_A);
+
+        vm.warp(block.timestamp + 1 days);
+
+        vm.expectEmit(true, false, false, true);
+        emit RegistroActas.ActaRectificada(ID_ACTA, HASH_A, HASH_B, 2, "EXP-2026-001", registrador);
+
+        vm.prank(registrador);
+        registro.rectificarActa(ID_ACTA, HASH_B, "EXP-2026-001");
+
+        RegistroActas.Acta memory acta = registro.obtenerActa(ID_ACTA);
+        assertEq(acta.hashVigente, HASH_B);
+        assertEq(acta.version, 2);
+        assertEq(acta.timestampUltimaRectificacion, block.timestamp);
+        assertEq(acta.tsCierre, block.timestamp - 1 days); // el cierre original no cambia
+    }
+
+    function test_VerificarActaTrasRectificacion() public {
+        vm.startPrank(registrador);
+        registro.registrarActa(ID_ACTA, HASH_A);
+        registro.rectificarActa(ID_ACTA, HASH_B, "EXP-1");
+        vm.stopPrank();
+
+        // El hash original ya no es el vigente, el nuevo sí
+        assertEq(
+            uint8(registro.verificarActa(ID_ACTA, HASH_A)), uint8(RegistroActas.ResultadoVerificacion.HashNoCoincide)
+        );
+        assertEq(uint8(registro.verificarActa(ID_ACTA, HASH_B)), uint8(RegistroActas.ResultadoVerificacion.Valida));
+    }
 }

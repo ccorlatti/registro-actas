@@ -39,7 +39,7 @@ contract RegistroActas {
         uint256 indexed idActa,
         bytes32 hashAnterior,
         bytes32 hashNuevo,
-        uint32 version,
+        uint256 version,
         string motivo,
         address registradoPor
     );
@@ -107,17 +107,38 @@ contract RegistroActas {
     }
 
     /**
+     * @notice Reemplaza el hash vigente de un acta. El hash anterior no se borra: queda en el evento ActaRectificada para que se vea en los logs.
+     * @param idActa Identificador único del acta
+     * @param nuevoHash Nuevo hash vigente
+     * @param motivo Código de resolución o expediente. No incluir datos personales.
+     */
+    function rectificarActa(uint256 idActa, bytes32 nuevoHash, string calldata motivo) external soloRegistrador {
+        Acta storage acta = actas[idActa];
+        require(acta.version != 0, "Acta no encontrada");
+        require(nuevoHash != bytes32(0), "El hash del acta no puede ser nulo");
+        require(nuevoHash != acta.hashVigente, "El nuevo hash es igual al vigente");
+        require(bytes(motivo).length > 0, "Debe indicar un motivo de rectificacion");
+
+        bytes32 hashAnterior = acta.hashVigente;
+        acta.hashVigente = nuevoHash;
+        acta.timestampUltimaRectificacion = block.timestamp;
+        acta.version += 1;
+
+        emit ActaRectificada(idActa, hashAnterior, nuevoHash, acta.version, motivo, msg.sender);
+    }
+
+    /**
      * --------------
      * funciones de solo lectura
      * -----------------
      */
 
-     /**
-     @notice Verifica si un acta existe y si el hash coincide con el vigente.
-     @param idActa Identificador único del acta
-     @param hashCalculado Hash calculado del acta a verificar
-     @return resultado Resultado de la verificación: NoEncontrada, HashNoCoincide o Valida
-    */
+    /**
+     * @notice Verifica si un acta existe y si el hash coincide con el vigente.
+     * @param idActa Identificador único del acta
+     * @param hashCalculado Hash calculado del acta a verificar
+     * @return resultado Resultado de la verificación: NoEncontrada, HashNoCoincide o Valida
+     */
     function verificarActa(uint256 idActa, bytes32 hashCalculado)
         external
         view
