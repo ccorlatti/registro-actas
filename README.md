@@ -21,6 +21,7 @@ Algo para destacar es que en la blockchain SOLO se guardan hashes y los identifi
 
 Utilice la red Sepolia por ser una red de pruebas publica de Ethereum. Para obtener los ETH de prueba use el faucet: https://sepolia-faucet.pk910.de y como rpc use https://ethereum-sepolia-rpc.publicnode.com, el que vimos en clase.
 
+Para el desarrollo utilice el framework Forge 1.10 con Solidity 0.8.39
 
 ## Funcionalidades
 
